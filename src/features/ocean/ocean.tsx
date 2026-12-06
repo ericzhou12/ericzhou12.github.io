@@ -8,6 +8,8 @@ const SAND = "_,.-._.,".repeat(80);
 
 const art = (...rows: string[]) => rows.join("\n");
 
+const external = { target: "_blank", rel: "noopener noreferrer" };
+
 // Filled silhouettes: the outline shape matters, not anatomical detail.
 const HAMMERHEAD = art(
   "                  .#                             .#",
@@ -28,16 +30,49 @@ const TRIPOD_FISH = art(
   "/    |          \\",
 );
 
-const FISH_RIGHT = "#.:#######:.";
-const MINNOW_RIGHT = "#.:###:.";
+// Long and thin with a forked tail; lunges forward on hover like an ambush predator.
+const BARRACUDA = <span className="lunge">{"}=-############-=."}</span>;
 
-type Swimmer = { art: string; top: string; secs: number; delay: number; left?: boolean };
+// Photophores along the body pulse out of step with each other.
+const LANTERNFISH = (
+  <>
+    #.:<span className="glow">o</span>#<span className="glow glow-late">o</span>:.
+  </>
+);
+
+type Swimmer = {
+  art: React.ReactNode;
+  top: string;
+  secs: number;
+  delay: number;
+  left?: boolean;
+  wiki?: string;
+};
 
 // Negative delays start each swimmer mid-crossing instead of all at the edge.
 const swimmers: Swimmer[] = [
-  { art: MINNOW_RIGHT, top: "10%", secs: 42, delay: -5 },
-  { art: HAMMERHEAD, top: "36%", secs: 80, delay: -25, left: true },
-  { art: FISH_RIGHT, top: "58%", secs: 54, delay: -38 },
+  {
+    art: LANTERNFISH,
+    top: "10%",
+    secs: 42,
+    delay: -5,
+    wiki: "https://en.wikipedia.org/wiki/Lanternfish",
+  },
+  {
+    art: HAMMERHEAD,
+    top: "36%",
+    secs: 80,
+    delay: -25,
+    left: true,
+    wiki: "https://en.wikipedia.org/wiki/Hammerhead_shark",
+  },
+  {
+    art: BARRACUDA,
+    top: "58%",
+    secs: 54,
+    delay: -38,
+    wiki: "https://en.wikipedia.org/wiki/Barracuda",
+  },
 ];
 
 const weeds = [
@@ -66,15 +101,19 @@ function Sealife() {
   return (
     <div aria-hidden className="ascii absolute inset-0">
       <SeaClock />
-      {swimmers.map(({ art, top, secs, delay, left }) => (
-        <pre
-          key={top}
-          className={left ? "swim swim-left" : "swim"}
-          style={{ top, animationDuration: `${secs}s`, ["--delay" as string]: `${delay}s` }}
-        >
-          {art}
-        </pre>
-      ))}
+      {swimmers.map(({ art, top, secs, delay, left, wiki }) => {
+        const className = left ? "swim swim-left" : "swim";
+        const style = { top, animationDuration: `${secs}s`, ["--delay" as string]: `${delay}s` };
+        return wiki ? (
+          <a key={top} href={wiki} tabIndex={-1} className={`${className} sea-link`} style={style} {...external}>
+            <pre>{art}</pre>
+          </a>
+        ) : (
+          <pre key={top} className={className} style={style}>
+            {art}
+          </pre>
+        );
+      })}
     </div>
   );
 }
@@ -95,7 +134,7 @@ export function Underwater({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
       <Sealife />
-      <div className="relative flex flex-1 flex-col">{children}</div>
+      <div className="underwater-content relative flex flex-1 flex-col">{children}</div>
       <Seafloor />
     </div>
   );
@@ -137,7 +176,14 @@ function Seafloor() {
           {weedArt(height)}
         </pre>
       ))}
-      <pre className="absolute bottom-[1.05em] left-[55%]">{TRIPOD_FISH}</pre>
+      <a
+        href="https://en.wikipedia.org/wiki/Bathypterois_grallator"
+        tabIndex={-1}
+        className="sea-link absolute bottom-[1.05em] left-[55%]"
+        {...external}
+      >
+        <pre>{TRIPOD_FISH}</pre>
+      </a>
       <pre className="absolute bottom-0 left-0">{SAND}</pre>
     </div>
   );
