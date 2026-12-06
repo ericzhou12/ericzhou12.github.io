@@ -6,7 +6,7 @@ import { ScalingQ3 } from "@/features/writing/scaling-q3/scaling-q3";
 import type { Post } from "@/lib/content";
 
 // Posts with figures, tables, links or asides are written as components instead of plain paragraphs.
-const richBodies: Record<string, () => React.ReactNode> = {
+export const richBodies: Record<string, () => React.ReactNode> = {
   "scaling-q3-activations": ScalingQ3,
   "the-box-with-no-walls": BoxEssay,
 };

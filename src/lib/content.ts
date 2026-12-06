@@ -39,7 +39,7 @@ export type Post = {
 export const posts: Post[] = [
   {
     id: "scaling-q3-activations",
-    title: "Scaling Q3 Activations Controls Chain-of-Thought Length",
+    title: "Scaling Q3 Activations Controls CoT Length",
     date: "Nov 2026",
     tags: ["research", "interpretability", "CoT"],
     minutes: 15,
@@ -61,6 +61,10 @@ export type Project = {
   description: string;
   tags: string[];
   links: { label: string; href: string }[];
+  /** Id of a post whose body is shown under the links. */
+  writeup?: string;
+  /** PDF url shown in an embedded viewer. */
+  pdf?: string;
 };
 
 export const projects: Project[] = [
@@ -74,6 +78,17 @@ export const projects: Project[] = [
     links: [
       { label: "GitHub", href: "https://github.com/ericzhou12/neuron-quadrant-interventions" },
     ],
+    writeup: "scaling-q3-activations",
+  },
+  {
+    id: "autopilot",
+    title: "AutoPilot: Learning to Steer High Speed Robust BFT",
+    year: "2026",
+    description:
+      "A reinforcement learning framework that monitors runtime conditions and tunes BFT protocol parameters online, with decentralized learning to resist adversarial data pollution. Built on Autobahn, it cuts end-to-end latency by 49.8% versus the default configuration.",
+    tags: ["Reinforcement Learning", "BFT", "Distributed Systems"],
+    links: [{ label: "arXiv", href: "https://arxiv.org/abs/2606.09120" }],
+    pdf: "https://arxiv.org/pdf/2606.09120",
   },
   {
     id: "aquanet",

@@ -5,7 +5,13 @@ import { ProjectView } from "@/features/projects/project-view";
 import type { Project } from "@/lib/content";
 
 // Top-down hull: bow on the left, flat stern on the right.
-const BOAT = [" .:#########:.", "<#############]", " ':#########:'"].join("\n");
+// Each row is [bow, stern]; the hull between them stretches to the title's width.
+const BOAT = [
+  [" .:", ":. "],
+  ["<##", "##]"],
+  [" ':", ":' "],
+];
+const HULL = "#".repeat(200);
 
 export function Fleet({ projects }: { projects: Project[] }) {
   const [selected, setSelected] = useState<string | null>(null);
@@ -33,20 +39,26 @@ export function Fleet({ projects }: { projects: Project[] }) {
                 }}
                 className="group cursor-pointer text-left"
               >
-                <span className="relative inline-block">
+                <span className="relative block">
                   {active ? <span key={splash} aria-hidden className="ripple" /> : null}
-                  <pre
+                  <span
                     key={active ? splash : 0}
                     aria-hidden
-                    className={`boat ${active ? "boat-bob" : "boat-drift"}`}
+                    className={`boat block min-w-[15ch] whitespace-pre ${active ? "boat-bob" : "boat-drift"}`}
                     style={
                       active
                         ? undefined
                         : { animationDelay: `${-i * 1.7}s`, animationDuration: `${5 + (i % 3)}s` }
                     }
                   >
-                    {BOAT}
-                  </pre>
+                    {BOAT.map(([bow, stern]) => (
+                      <span key={bow} className="flex">
+                        <span>{bow}</span>
+                        <span className="boat-hull">{HULL}</span>
+                        <span>{stern}</span>
+                      </span>
+                    ))}
+                  </span>
                 </span>
                 <span className="mt-3 block font-medium">{project.title}</span>
               </button>
