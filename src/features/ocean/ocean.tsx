@@ -99,7 +99,8 @@ export function Waves() {
 
 function Sealife() {
   return (
-    <div aria-hidden className="ascii absolute inset-0">
+    // One screen tall regardless of page length, so each fish's top % lands at the same height on every page.
+    <div aria-hidden className="ascii absolute inset-x-0 top-0 h-svh">
       <SeaClock />
       {swimmers.map(({ art, top, secs, delay, left, wiki }) => {
         const className = left ? "swim swim-left" : "swim";
