@@ -1,0 +1,1753 @@
+{
+ "title": "The Ink Press: Token optimization through task state compression",
+ "blocks": [
+  {
+   "kind": "paragraph",
+   "html": "Team lead: <a href=\"https://github.com/ericzhou12\">@ericzhou12</a>. Team: <a href=\"https://github.com/ericzhou12\">@ericzhou12</a> and <a href=\"https://github.com/rexziywbang\">@rexziywbang</a>. Track: ft-inkling"
+  },
+  {
+   "kind": "heading",
+   "level": 2,
+   "html": "Introduction:"
+  },
+  {
+   "kind": "paragraph",
+   "html": "As model capabilities increase, tasks are less and less bottlenecked on ability but rather on token and time spend while working through problems <a class=\"cite\" href=\"#ref-6\">[6]</a><a class=\"cite\" href=\"#ref-7\">[7]</a><a class=\"cite\" href=\"#ref-8\">[8]</a>. Harder tasks require long reasoning traces containing many problem states and oftentimes have to break into subtasks which split into states of their own. When written out in reasoning traces, this state tracking behavior becomes a significant portion of resource spend which heavily slows down problem solving. In our bin tasks that we trained our model on, we found that 75% of characters in the base model's reasoning comprised of state-tracking behavior."
+  },
+  {
+   "kind": "paragraph",
+   "html": "In this research, we post-trained Thinking Machine's Inkling 2 Mini <a class=\"cite\" href=\"#ref-1\">[1]</a> using White Circle Halo's offline GRPO <a class=\"cite\" href=\"#ref-2\">[2]</a><a class=\"cite\" href=\"#ref-14\">[14]</a> on simple state tracking problems <a class=\"cite\" href=\"#ref-3\">[3]</a><a class=\"cite\" href=\"#ref-4\">[4]</a>, rewarding it on accuracy and token spend. The goal was to have the model learn to hold state silently or in compacted forms in ways that generalize across all tasks because nearly every important long-running task in any industry or field requires some type of state tracking. We chose Inkling 2 Mini for this study with the intuition that the looped architecture may allow the model to hold and pass richer state information internally across the full probability distribution in the looped transformers."
+  },
+  {
+   "kind": "paragraph",
+   "html": "We find that this reinforcement learning on simple state-tracking problems does generalize extremely well and is able to cut token spend on all tested benchmarks, including in math, coding, science, and general tasks. It is also incredibly effective at these minimizations with little to no effect on accuracy, even slightly improving on some benchmarks. On average across state-tracking specific tests that we ran, token spend per task was decreased by ~41% and time spent by ~35%. Across benchmarks in other areas, token spend per task decreased by ~23%."
+  },
+  {
+   "kind": "heading",
+   "level": 2,
+   "html": "Post-training:"
+  },
+  {
+   "kind": "paragraph",
+   "html": "For our reinforcement learning data we used a simple bin state-tracking setup; we also wrote a generator script to split and seed questions for this. The questions present four bins with twelve possible state updates (i.e. add, swap, remove, double, copy, etc.) and asks what the first bin holds after each step. A setup like this was implemented because it is one of the purest forms of state tracking, which in turn would allow the model to learn the compression rather than resorting to other methods to shorten reasoning traces which could have adverse effects. This seems to work for generalization with Inkling 2 Mini."
+  },
+  {
+   "kind": "paragraph",
+   "html": "In our initial probes, we found that the base Inkling 2 Mini model requires reasoning traces to evaluate these questions and is only able to achieve 5% accuracy on questions after 6 steps when trying to do direct evaluation. There are steep drop offs in accuracy on each step."
+  },
+  {
+   "kind": "figure",
+   "alt": "Share of the base model's direct answers that are right, by the number of updates in the chain.",
+   "caption": "Share of the base model's direct answers that are right, by the number of updates in the chain.",
+   "chart": [
+    {
+     "type": "lines",
+     "label": "Direct answers that are right",
+     "x": [
+      "1",
+      "2",
+      "4",
+      "6",
+      "8",
+      "10",
+      "12"
+     ],
+     "xlabel": "Updates in the chain",
+     "unit": "%",
+     "top": 100,
+     "series": [
+      {
+       "name": "Base model",
+       "color": "base",
+       "values": [
+        98.75,
+        62.25000000000001,
+        12.25,
+        5.25,
+        3.75,
+        1.7500000000000002,
+        2.5
+       ],
+       "texts": [
+        "99%",
+        "62%",
+        "12%",
+        "5%",
+        "4%",
+        "2%",
+        "2%"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "paragraph",
+   "html": "Thus keeping reasoning on is a necessity when running any complex state tracking problems. The model was then ran with reasoning on in OpenRouter and we tested with eight replies to each question asked. In 300 questions and 2,400 responses, the base model only got three responses wrong. Responses averaged ~331 tokens."
+  },
+  {
+   "kind": "paragraph",
+   "html": "We also tested whether prompting directly would have any effect here, in another probe we added a prompt asking for \"a minimal draft of each step.\" Responses with this prompt surprisingly did worse overall, with an average of 398 tokens on tested questions vs 383 without the added prompt. Prompting the model does not effectively shorten the reasoning trace for state tracking problems, hence why we opted for an RL approach to teach the behavior on the model."
+  },
+  {
+   "kind": "paragraph",
+   "html": "To train our RL adapter, we used Halo's offline GRPO with LoRA <a class=\"cite\" href=\"#ref-15\">[15]</a> rank 16 on seed 0. Using pooled data from 300 questions on a separate split, we made 282 training groups (2,256 responses) and held 18 validation groups (144 responses). We scored the responses weighted on tokens spent per response, our reward function is as follows: 1-tokens/768 for a finished, correct answer; an incorrect answer scores zero and a cut-off (at 768) also scores zero."
+  },
+  {
+   "kind": "paragraph",
+   "html": "We did one epoch of Halo's offline GRPO on these training groups which had 71 optimizer steps on 32 responses per update. Training took ~30 minutes on an H200."
+  },
+  {
+   "kind": "heading",
+   "level": 3,
+   "html": "Supervised Fine-Tuning:"
+  },
+  {
+   "kind": "paragraph",
+   "html": "To see if this behavior was specific to RL, we also tested an SFT adapter which used the same pooled data for training. In this adapter, we trained by imitation and rewarded reproduction of the response in each group with the smallest token count. The SFT approach did not work as well as RL on tasks. It showed ~12% decrease in tokens spent per question in extended tests with new questions of the same type. When generalizing this to Reasoning Gym, it displayed around the same token performance, which was worse than the RL result."
+  },
+  {
+   "kind": "heading",
+   "level": 2,
+   "html": "Results"
+  },
+  {
+   "kind": "paragraph",
+   "html": "On the trained bin tasks, we ran two different tests of 60 questions with data that the model was never exposed to with unique names for each bin, in these the trained model with the adapter outperformed the base model by cutting tokens by ~41% and cutting time spent by ~32% on average per task. Each reply was paired with one from the base model to maintain consistency. We also ran 2 more tests with different seeds from the generator and found the same savings held. The trained model also had the smaller token spend in every single pair of responses on the first test and in all but one pair on the second."
+  },
+  {
+   "kind": "figure",
+   "alt": "The 60 development questions at three sampling seeds, 180 replies a model.",
+   "caption": "The 60 development questions at three sampling seeds, 180 replies a model.",
+   "chart": [
+    {
+     "type": "bars",
+     "label": "Mean credit",
+     "top": 1.0,
+     "groups": [
+      {
+       "name": "",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 0.49592013888888886,
+         "text": "0.496"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 0.7009114583333333,
+         "text": "0.701"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "bars",
+     "label": "Tokens a reply",
+     "top": null,
+     "groups": [
+      {
+       "name": "",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 387.1333333333333,
+         "text": "387"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 226.61666666666667,
+         "text": "227"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "bars",
+     "label": "Right of 180",
+     "top": 180,
+     "groups": [
+      {
+       "name": "",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 177,
+         "text": "177"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 179,
+         "text": "179"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "bars",
+     "label": "Seconds a reply",
+     "top": null,
+     "groups": [
+      {
+       "name": "",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 69.7494926382444,
+         "text": "69.7"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 47.73170685558875,
+         "text": "47.7"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "figure",
+   "alt": "The held-out questions that all three models answered.",
+   "caption": "The held-out questions that all three models answered.",
+   "chart": [
+    {
+     "type": "bars",
+     "label": "Right answers of 54",
+     "top": 54,
+     "groups": [
+      {
+       "name": "",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 49,
+         "text": "49"
+        },
+        {
+         "name": "SFT",
+         "full": "SFT adapter",
+         "color": "sft",
+         "value": 51,
+         "text": "51"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 54,
+         "text": "54"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "bars",
+     "label": "Generated tokens a reply",
+     "top": null,
+     "groups": [
+      {
+       "name": "",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 452.5925925925926,
+         "text": "453"
+        },
+        {
+         "name": "SFT",
+         "full": "SFT adapter",
+         "color": "sft",
+         "value": 397.64814814814815,
+         "text": "398"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 250.24074074074073,
+         "text": "250"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "paragraph",
+   "html": "On generalization to other tasks, we benchmarked the trained model on a number of different areas. Each benchmark was run once per model with the same settings for both."
+  },
+  {
+   "kind": "table",
+   "caption": "",
+   "head": [
+    "Benchmark",
+    "Correct (base → RL)",
+    "Tokens per reply (base → RL)",
+    "Tokens saved"
+   ],
+   "rows": [
+    [
+     "Reasoning Gym <a class=\"cite\" href=\"#ref-9\">[9]</a>",
+     "95 → 95",
+     "471 → 354",
+     "~25%"
+    ],
+    [
+     "CRUXEval-O <a class=\"cite\" href=\"#ref-10\">[10]</a>",
+     "59 → 60",
+     "389 → 288",
+     "~26%"
+    ],
+    [
+     "MATH-500 <a class=\"cite\" href=\"#ref-11\">[11]</a> and GSM8K <a class=\"cite\" href=\"#ref-12\">[12]</a>",
+     "45 → 46",
+     "665 → 537",
+     "~19%"
+    ],
+    [
+     "IFEval <a class=\"cite\" href=\"#ref-13\">[13]</a>",
+     "68 → 69",
+     "753 → 582",
+     "~23%"
+    ],
+    [
+     "Easy controls",
+     "100 → 100",
+     "104 → 85",
+     "~18%"
+    ],
+    [
+     "XRD calibration logs (synthetic)",
+     "15 → 16",
+     "559 → 311",
+     "~44%"
+    ]
+   ]
+  },
+  {
+   "kind": "paragraph",
+   "html": "On these four outside benchmarks, the RL adapter cut tokens by ~23% on average and maintained or improved accuracy in each."
+  },
+  {
+   "kind": "figure",
+   "alt": "Share of generated tokens the RL adapter saves on each test.",
+   "caption": "Share of generated tokens the RL adapter saves on each test.",
+   "chart": [
+    {
+     "type": "rows",
+     "mark": "bar",
+     "label": "Generated tokens saved",
+     "low": 0,
+     "high": 50,
+     "unit": "%",
+     "legend": [
+      [
+       "The bin task and its variants",
+       "rl"
+      ],
+      [
+       "Outside benchmarks",
+       "soft"
+      ]
+     ],
+     "rows": [
+      {
+       "name": "Development questions",
+       "detail": "387 to 227 tokens, 180 replies",
+       "points": [
+        {
+         "name": "Tokens saved",
+         "color": "rl",
+         "value": 41.462889615980714,
+         "text": "41%"
+        }
+       ]
+      },
+      {
+       "name": "Held-out questions",
+       "detail": "453 to 250 tokens, 54 replies",
+       "points": [
+        {
+         "name": "Tokens saved",
+         "color": "rl",
+         "value": 44.70949263502455,
+         "text": "45%"
+        }
+       ]
+      },
+      {
+       "name": "New questions",
+       "detail": "388 to 239 tokens, 36 replies",
+       "points": [
+        {
+         "name": "Tokens saved",
+         "color": "rl",
+         "value": 38.44775691557976,
+         "text": "38%"
+        }
+       ]
+      },
+      {
+       "name": "Lists of 24 steps",
+       "detail": "668 to 351 tokens, 18 replies",
+       "points": [
+        {
+         "name": "Tokens saved",
+         "color": "rl",
+         "value": 47.44847074468085,
+         "text": "47%"
+        }
+       ]
+      },
+      {
+       "name": "Sum of two bins",
+       "detail": "493 to 284 tokens, 80 replies",
+       "points": [
+        {
+         "name": "Tokens saved",
+         "color": "rl",
+         "value": 42.326123887522506,
+         "text": "42%"
+        }
+       ]
+      },
+      {
+       "name": "Asking about any bin",
+       "detail": "371 to 221 tokens, 72 replies",
+       "points": [
+        {
+         "name": "Tokens saved",
+         "color": "rl",
+         "value": 40.46834020232297,
+         "text": "40%"
+        }
+       ]
+      },
+      {
+       "name": "Reasoning Gym",
+       "detail": "471 to 354 tokens, 100 replies",
+       "points": [
+        {
+         "name": "Tokens saved",
+         "color": "soft",
+         "value": 24.798335739152588,
+         "text": "25%"
+        }
+       ]
+      },
+      {
+       "name": "CRUXEval-O",
+       "detail": "389 to 288 tokens, 64 replies",
+       "points": [
+        {
+         "name": "Tokens saved",
+         "color": "soft",
+         "value": 25.873647806329668,
+         "text": "26%"
+        }
+       ]
+      },
+      {
+       "name": "Math problems",
+       "detail": "665 to 537 tokens, 50 replies",
+       "points": [
+        {
+         "name": "Tokens saved",
+         "color": "soft",
+         "value": 19.18426276845334,
+         "text": "19%"
+        }
+       ]
+      },
+      {
+       "name": "IFEval prompts",
+       "detail": "753 to 582 tokens, 80 replies",
+       "points": [
+        {
+         "name": "Tokens saved",
+         "color": "soft",
+         "value": 22.675827276046345,
+         "text": "23%"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "paragraph",
+   "html": "Reasoning Gym is the closest to general state tracking with ten procedural task types (ab rewriting, string splitting, base conversion, binary alternation, counting bits, spelling backward, largest island and three kinds of arithmetic), we tested ten new questions of each. Both models got 95 of 100 right and the RL adapter used ~25% fewer tokens (471 vs 354). It also ran out of tokens less often, with 1 cutoff vs 4 for the base model, however it did also get 3 problems wrong that the base model did not. We think this is because it may have compacted things lossily when faced with a different type of state tracking that was still similar to what it was trained on."
+  },
+  {
+   "kind": "figure",
+   "alt": "Reasoning Gym task by task.",
+   "caption": "Reasoning Gym task by task.",
+   "chart": [
+    {
+     "type": "rows",
+     "mark": "dots",
+     "label": "Generated tokens a reply, by task",
+     "low": 0,
+     "high": 1200.0,
+     "unit": "",
+     "rows": [
+      {
+       "name": "String splitting",
+       "detail": "Right answers of 10: 7 and 8",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 1152.6,
+         "text": "1,153 tokens"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 608,
+         "text": "608 tokens"
+        }
+       ]
+      },
+      {
+       "name": "Ab",
+       "detail": "Right answers of 10: 9 and 10",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 916.6,
+         "text": "917 tokens"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 743,
+         "text": "743 tokens"
+        }
+       ]
+      },
+      {
+       "name": "Binary alternation",
+       "detail": "Right answers of 10: 10 and 10",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 697,
+         "text": "697 tokens"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 526.3,
+         "text": "526 tokens"
+        }
+       ]
+      },
+      {
+       "name": "Count bits",
+       "detail": "Right answers of 10: 10 and 10",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 428,
+         "text": "428 tokens"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 300.9,
+         "text": "301 tokens"
+        }
+       ]
+      },
+      {
+       "name": "Spell backward",
+       "detail": "Right answers of 10: 9 and 8",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 411.5,
+         "text": "412 tokens"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 477.5,
+         "text": "478 tokens"
+        }
+       ]
+      },
+      {
+       "name": "Largest island",
+       "detail": "Right answers of 10: 10 and 10",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 352.4,
+         "text": "352 tokens"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 259.4,
+         "text": "259 tokens"
+        }
+       ]
+      },
+      {
+       "name": "Base conversion",
+       "detail": "Right answers of 10: 10 and 10",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 201.3,
+         "text": "201 tokens"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 174.2,
+         "text": "174 tokens"
+        }
+       ]
+      },
+      {
+       "name": "Decimal chain sum",
+       "detail": "Right answers of 10: 10 and 10",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 192.7,
+         "text": "193 tokens"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 155.2,
+         "text": "155 tokens"
+        }
+       ]
+      },
+      {
+       "name": "Chain sum",
+       "detail": "Right answers of 10: 10 and 10",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 189.5,
+         "text": "190 tokens"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 134.2,
+         "text": "134 tokens"
+        }
+       ]
+      },
+      {
+       "name": "Basic arithmetic",
+       "detail": "Right answers of 10: 10 and 9",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 169.2,
+         "text": "169 tokens"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 163.9,
+         "text": "164 tokens"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "paragraph",
+   "html": "On code, CRUXEval-O asks the model to predict what a Python function returns. The RL adapter got 60 of 64 right vs 59 and used ~26% fewer tokens (389 vs 288). For math we used 30 MATH-500 problems and 20 GSM8K problems at the model's default reasoning effort, since we hypothesized that an adapter trained to compact states is most likely to lose answers where longer reasoning was crucial. This does not seem to be the case. The trained model got 46 of 50 right vs 45 on the base and used ~19% fewer tokens (665 vs 537). Every wrong answer from either model was a response that ran out of tokens, 5 for the base model and 4 for the adapter, showing that no answers were dropped due to wrong evaluation."
+  },
+  {
+   "kind": "figure",
+   "alt": "Mean generated tokens a reply on Reasoning Gym, CRUXEval-O and the math problems.",
+   "caption": "Mean generated tokens a reply on Reasoning Gym, CRUXEval-O and the math problems.",
+   "chart": [
+    {
+     "type": "bars",
+     "label": "Reasoning Gym (100)",
+     "top": 700,
+     "groups": [
+      {
+       "name": "",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 471.08,
+         "text": "471"
+        },
+        {
+         "name": "SFT",
+         "full": "SFT adapter",
+         "color": "sft",
+         "value": 419.22,
+         "text": "419"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 354.26,
+         "text": "354"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "bars",
+     "label": "CRUXEval-O (64)",
+     "top": 700,
+     "groups": [
+      {
+       "name": "",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 388.546875,
+         "text": "389"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 288.015625,
+         "text": "288"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "bars",
+     "label": "Math problems (50)",
+     "top": 700,
+     "groups": [
+      {
+       "name": "",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 664.92,
+         "text": "665"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 537.36,
+         "text": "537"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "paragraph",
+   "html": "IFEval checks whether the model follows written instructions about its answer (length, format, keywords). This checks the trained model's ability to reason with state compaction using words and language since it was trained on only numbers in responses and states. We thought that this would be where the trained model would struggle the most because it had never seen or compacted instructions or more abstract language and thus the compaction must be lossy. Surprisingly, the generalization to language held better than we though; all instructions were met on 69 of 80 prompts in the trained model vs 68 on the base, with ~23% fewer tokens. The caveat still exists though, the adapter ran out of tokens less often (2 vs 7) but missed an instruction in a finished answer more often (9 vs 5)."
+  },
+  {
+   "kind": "figure",
+   "alt": "IFEval: how each model's 80 replies ended.",
+   "caption": "IFEval: how each model's 80 replies ended.",
+   "chart": [
+    {
+     "type": "stack",
+     "label": "80 IFEval prompts",
+     "rows": [
+      {
+       "name": "Base model",
+       "parts": [
+        {
+         "name": "Every instruction met",
+         "color": "good",
+         "value": 68
+        },
+        {
+         "name": "An instruction missed",
+         "color": "bad",
+         "value": 5
+        },
+        {
+         "name": "Cut off at 2,048 tokens",
+         "color": "muted",
+         "value": 7
+        }
+       ]
+      },
+      {
+       "name": "RL adapter",
+       "parts": [
+        {
+         "name": "Every instruction met",
+         "color": "good",
+         "value": 69
+        },
+        {
+         "name": "An instruction missed",
+         "color": "bad",
+         "value": 9
+        },
+        {
+         "name": "Cut off at 2,048 tokens",
+         "color": "muted",
+         "value": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "paragraph",
+   "html": "On 100 easy requests (simple instructions, facts, arithmetic, tool calls) both models got all 100. These are short replies of ~100 tokens, and here the adapter saved ~18% of tokens but was not reliably faster."
+  },
+  {
+   "kind": "figure",
+   "alt": "Right answers on every test.",
+   "caption": "Right answers on every test.",
+   "chart": [
+    {
+     "type": "rows",
+     "mark": "dots",
+     "label": "Replies that are right",
+     "low": 80,
+     "high": 100,
+     "unit": "%",
+     "rows": [
+      {
+       "name": "Development questions",
+       "detail": "",
+       "side": "177 and 179 of 180",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 98.33333333333333,
+         "text": "177 of 180"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 99.44444444444444,
+         "text": "179 of 180"
+        }
+       ]
+      },
+      {
+       "name": "Held-out questions",
+       "detail": "",
+       "side": "49 and 54 of 54",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 90.74074074074075,
+         "text": "49 of 54"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 100.0,
+         "text": "54 of 54"
+        }
+       ]
+      },
+      {
+       "name": "New questions",
+       "detail": "",
+       "side": "36 and 36 of 36",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 100.0,
+         "text": "36 of 36"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 100.0,
+         "text": "36 of 36"
+        }
+       ]
+      },
+      {
+       "name": "Lists of 24 steps",
+       "detail": "",
+       "side": "18 and 17 of 18",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 100.0,
+         "text": "18 of 18"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 94.44444444444444,
+         "text": "17 of 18"
+        }
+       ]
+      },
+      {
+       "name": "Sum of two bins",
+       "detail": "",
+       "side": "77 and 80 of 80",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 96.25,
+         "text": "77 of 80"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 100.0,
+         "text": "80 of 80"
+        }
+       ]
+      },
+      {
+       "name": "Asking about any bin",
+       "detail": "",
+       "side": "72 and 71 of 72",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 100.0,
+         "text": "72 of 72"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 98.61111111111111,
+         "text": "71 of 72"
+        }
+       ]
+      },
+      {
+       "name": "Reasoning Gym",
+       "detail": "",
+       "side": "95 and 95 of 100",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 95.0,
+         "text": "95 of 100"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 95.0,
+         "text": "95 of 100"
+        }
+       ]
+      },
+      {
+       "name": "CRUXEval-O",
+       "detail": "",
+       "side": "59 and 60 of 64",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 92.1875,
+         "text": "59 of 64"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 93.75,
+         "text": "60 of 64"
+        }
+       ]
+      },
+      {
+       "name": "Math problems",
+       "detail": "",
+       "side": "45 and 46 of 50",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 90.0,
+         "text": "45 of 50"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 92.0,
+         "text": "46 of 50"
+        }
+       ]
+      },
+      {
+       "name": "IFEval, every instruction met",
+       "detail": "",
+       "side": "68 and 69 of 80",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 85.0,
+         "text": "68 of 80"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 86.25,
+         "text": "69 of 80"
+        }
+       ]
+      },
+      {
+       "name": "Easy controls",
+       "detail": "",
+       "side": "100 and 100 of 100",
+       "points": [
+        {
+         "name": "Base model",
+         "color": "base",
+         "value": 100.0,
+         "text": "100 of 100"
+        },
+        {
+         "name": "RL adapter",
+         "color": "rl",
+         "value": 100.0,
+         "text": "100 of 100"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "paragraph",
+   "html": "We also ran a small test on synthetic XRD calibration logs to test transfers to science-based tasks. The trained model was very effective at this and cut token spend by ~44% per task."
+  },
+  {
+   "kind": "heading",
+   "level": 3,
+   "html": "Evolved bin tasks:"
+  },
+  {
+   "kind": "paragraph",
+   "html": "We also changed the bin task itself in ways the adapter never trained on, which could show some more specific applications if post-trained on a different task."
+  },
+  {
+   "kind": "list",
+   "numbered": false,
+   "items": [
+    "With lists twice as long (24 steps instead of 12): ~47% fewer tokens (668 vs 351) and ~40% less time.",
+    "Questions that ask for the sum of two bins (must track and sum two bins at once), including ones that depend on two different starting counts: the adapter got all 80 right vs 77 on base, with ~42% fewer tokens.",
+    "Questions about any bin, every training question asks about the first bin listed, thus a model could in principle score well while not fully tracking all 4 states. On 36 questions about a different bin both models got all 36 and the adapter used ~41% fewer tokens. On 36 questions about the first bin it got 35 vs 36.",
+    "Arithmetic never seen in training: on the 23 held-out questions whose sequence of operations never appears in the training data, the adapter got 23 right vs 22 on base with ~42% fewer tokens."
+   ],
+   "ids": null
+  },
+  {
+   "kind": "figure",
+   "alt": "Lists of 24 steps, twice the trained length.",
+   "caption": "Lists of 24 steps, twice the trained length.",
+   "chart": [
+    {
+     "type": "bars",
+     "label": "Right answers of 18",
+     "top": 18,
+     "groups": [
+      {
+       "name": "",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 18,
+         "text": "18"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 17,
+         "text": "17"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "lines",
+     "label": "Generated tokens a reply",
+     "x": [
+      "2",
+      "4",
+      "8",
+      "12",
+      "16",
+      "20"
+     ],
+     "xlabel": "Updates the answer depends on",
+     "unit": "",
+     "series": [
+      {
+       "name": "Base model",
+       "color": "base",
+       "values": [
+        584.6666666666666,
+        699.6666666666666,
+        660.3333333333334,
+        647.3333333333334,
+        681.3333333333334,
+        737.3333333333334
+       ],
+       "texts": [
+        "585",
+        "700",
+        "660",
+        "647",
+        "681",
+        "737"
+       ]
+      },
+      {
+       "name": "RL adapter",
+       "color": "rl",
+       "values": [
+        321.3333333333333,
+        356,
+        341,
+        351.6666666666667,
+        379,
+        358.6666666666667
+       ],
+       "texts": [
+        "321",
+        "356",
+        "341",
+        "352",
+        "379",
+        "359"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "figure",
+   "alt": "Questions that ask for the sum of two bins.",
+   "caption": "Questions that ask for the sum of two bins.",
+   "chart": [
+    {
+     "type": "bars",
+     "label": "Right answers of 40",
+     "top": 40,
+     "groups": [
+      {
+       "name": "One starting count",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 38,
+         "text": "38"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 40,
+         "text": "40"
+        }
+       ]
+      },
+      {
+       "name": "Two starting counts",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 39,
+         "text": "39"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 40,
+         "text": "40"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "bars",
+     "label": "Generated tokens a reply",
+     "top": null,
+     "groups": [
+      {
+       "name": "One starting count",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 500.55,
+         "text": "501"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 287.15,
+         "text": "287"
+        }
+       ]
+      },
+      {
+       "name": "Two starting counts",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 485.425,
+         "text": "485"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 281.5,
+         "text": "282"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "figure",
+   "alt": "Questions about a bin listed first and about a bin listed later.",
+   "caption": "Questions about a bin listed first and about a bin listed later.",
+   "chart": [
+    {
+     "type": "bars",
+     "label": "Right answers of 36",
+     "top": 36,
+     "groups": [
+      {
+       "name": "Listed first",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 36,
+         "text": "36"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 35,
+         "text": "35"
+        }
+       ]
+      },
+      {
+       "name": "Listed later",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 36,
+         "text": "36"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 36,
+         "text": "36"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "bars",
+     "label": "Generated tokens a reply",
+     "top": null,
+     "groups": [
+      {
+       "name": "Listed first",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 371.1111111111111,
+         "text": "371"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 221.91666666666666,
+         "text": "222"
+        }
+       ]
+      },
+      {
+       "name": "Listed later",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 370.27777777777777,
+         "text": "370"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 219.44444444444446,
+         "text": "219"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "figure",
+   "alt": "Held-out questions with a sequence of arithmetic the training never showed.",
+   "caption": "Held-out questions with a sequence of arithmetic the training never showed.",
+   "chart": [
+    {
+     "type": "bars",
+     "label": "Right answers of 23",
+     "top": 23,
+     "groups": [
+      {
+       "name": "",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 22,
+         "text": "22"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 23,
+         "text": "23"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "bars",
+     "label": "Generated tokens a reply",
+     "top": null,
+     "groups": [
+      {
+       "name": "",
+       "bars": [
+        {
+         "name": "Base",
+         "full": "Base model",
+         "color": "base",
+         "value": 409.2173913043478,
+         "text": "409"
+        },
+        {
+         "name": "RL",
+         "full": "RL adapter",
+         "color": "rl",
+         "value": 236.2173913043478,
+         "text": "236"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "heading",
+   "level": 3,
+   "html": "Reward generalization:"
+  },
+  {
+   "kind": "paragraph",
+   "html": "We kept the same 282 training questions, sampled replies, reward values within each group, training seed and recipe. We changed which correct replies received the highest rewards. Favoring shorter replies produced 222 tokens per answer on average, shuffling the rewards produced 393, and favoring longer replies produced 594. The models answered 59, 59 and 46 of 60 questions correctly. This isolates the effect of reward assignment in this training setup. These are seed-2 controls, separate from the submitted seed-0 adapter."
+  },
+  {
+   "kind": "table",
+   "caption": "Three runs at training seed 2 that differ only in which correct reply gets which reward, on the 60 development questions (results/rank-direction-1)",
+   "head": [
+    "Rewards assigned",
+    "Right answers of 60",
+    "Mean generated tokens"
+   ],
+   "rows": [
+    [
+     "Shortest first",
+     "59",
+     "222"
+    ],
+    [
+     "Permuted",
+     "59",
+     "393"
+    ],
+    [
+     "Reversed",
+     "46",
+     "594"
+    ]
+   ]
+  },
+  {
+   "kind": "paragraph",
+   "html": "To check that the results on outside tasks comes from the reward and not just from fine-tuning on bin questions, we took two adapters trained on identical data with identical reward values. The only difference is which correct replies got the higher rewards, one was on the shortest reply using the same reward function and the other was shuffled on any correct answer. These were separate from the submitted adapter and were trained at a different seed. On the same 100 Reasoning Gym questions the shortest-first adapter used 323 tokens per reply vs 470 for the shuffled one (~31% fewer) and got 99 right vs 97. So rewarding shorter, correct work on the bin questions is what carries the token optimizations over to these outside tasks."
+  },
+  {
+   "kind": "figure",
+   "alt": "Two adapters that differ only in which right replies earned more, on Reasoning Gym.",
+   "caption": "Two adapters that differ only in which right replies earned more, on Reasoning Gym.",
+   "chart": [
+    {
+     "type": "bars",
+     "label": "Generated tokens a reply",
+     "top": null,
+     "groups": [
+      {
+       "name": "",
+       "bars": [
+        {
+         "name": "Shortest first",
+         "full": "Shortest first",
+         "color": "rl",
+         "value": 323.28,
+         "text": "323"
+        },
+        {
+         "name": "Permuted",
+         "full": "Permuted",
+         "color": "other",
+         "value": 469.94,
+         "text": "470"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "bars",
+     "label": "Right answers of 100",
+     "top": 100,
+     "groups": [
+      {
+       "name": "",
+       "bars": [
+        {
+         "name": "Shortest first",
+         "full": "Shortest first",
+         "color": "rl",
+         "value": 99,
+         "text": "99"
+        },
+        {
+         "name": "Permuted",
+         "full": "Permuted",
+         "color": "other",
+         "value": 97,
+         "text": "97"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "heading",
+   "level": 2,
+   "html": "Discussions &amp; Limitations"
+  },
+  {
+   "kind": "paragraph",
+   "html": "Through this research we find that RL on simple state tracking problems has significant effects on cutting token usage and costs in an impressively generalizable way. Where in nearly all facets of benchmarks in many different areas, the trained model cuts token costs by more than ~20% and up to nearly half on specific problems. This validates our initial beliefs that a lot of reasoning traces are still inefficiently produced, even on an already post-trained model like Inkling 2 Mini. Over the millions of tasks ran by models every day, optimizing these token efficiencies can save a very salient amount of resources."
+  },
+  {
+   "kind": "paragraph",
+   "html": "Additionally, due to the cheap nature of the training, which only used one epoch of offline GRPO and was in total around 30 minutes, this method is easy to use and widely adoptable. There is no costly precursor or live environment necessary to run this type of training which has nice benefits in cutting token usage. We hope that this method becomes useful in getting more out of token budgets and token spend for many people to create and solve on less."
+  },
+  {
+   "kind": "heading",
+   "level": 3,
+   "html": "Limitations:"
+  },
+  {
+   "kind": "paragraph",
+   "html": "We ran some tests with different seeds to prove that the results were not unique to the sampling on seed 0, however on external benchmarks we opted to only run one seed because of the extra costs associated with reruns. We felt that those initial tests were enough to validate that the behavior was not specific to the sampling method. While accuracy did hold for nearly all tests, we find that in some of the benchmarks the trained model was incorrect on 2-3 questions but gained them back because the base model timed out on more questions in the token limits set. Therefore we cannot definitively state that accuracy improved, but there is not enough evidence to also state that accuracy dropped because of the trained model. Thus we hold that accuracy held while token costs decreased significantly."
+  },
+  {
+   "kind": "paragraph",
+   "html": "Our original hypothesis that Inkling 2 Mini might be able to hold state silently within its latent reasoning due to the loop architecture does not seem to be the case. When we ran silent RL and SFT with no reasoning, the trained model showed small improvements in the first few steps but then dropped accuracy over the next couple steps as well. While we still think that the richer representation space in the looped transformer might still benefit the state tracking behavior, silent state tracking does not hold up well."
+  },
+  {
+   "kind": "figure",
+   "alt": "Share of direct answers that are right after training on answers alone.",
+   "caption": "Share of direct answers that are right after training on answers alone.",
+   "chart": [
+    {
+     "type": "lines",
+     "label": "Direct answers that are right",
+     "x": [
+      "1",
+      "2",
+      "4",
+      "6",
+      "8",
+      "10",
+      "12"
+     ],
+     "xlabel": "Updates in the chain",
+     "unit": "%",
+     "top": 100,
+     "series": [
+      {
+       "name": "Base model",
+       "color": "base",
+       "values": [
+        100,
+        66.0,
+        13.0,
+        5.0,
+        4.0,
+        4.0,
+        3.0
+       ],
+       "texts": [
+        "100%",
+        "66%",
+        "13%",
+        "5%",
+        "4%",
+        "4%",
+        "3%"
+       ]
+      },
+      {
+       "name": "Trained on answers, SFT",
+       "color": "sft",
+       "values": [
+        100,
+        80.0,
+        15.0,
+        6.0,
+        2.0,
+        6.0,
+        1.0
+       ],
+       "texts": [
+        "100%",
+        "80%",
+        "15%",
+        "6%",
+        "2%",
+        "6%",
+        "1%"
+       ]
+      },
+      {
+       "name": "Trained on answers, RL",
+       "color": "alt",
+       "values": [
+        99.0,
+        71.0,
+        11.0,
+        4.0,
+        4.0,
+        5.0,
+        3.0
+       ],
+       "texts": [
+        "99%",
+        "71%",
+        "11%",
+        "4%",
+        "4%",
+        "5%",
+        "3%"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "heading",
+   "level": 3,
+   "html": "Future Work:"
+  },
+  {
+   "kind": "paragraph",
+   "html": "There are many open questions that we want to refine regarding this work. First, a wider suite of tasks to be tested would be interesting to see, here we use very well known math, coding, and general benchmarks, but we would like to see if this behavior generalizes to say writing, or other domain-specific tasks. We expect that it will, because state tracking is a crux in nearly all problems, however we haven't been able to empirically prove this due to time and resource limitations. Second, we also thought heavily about other problems that could be post-trained for state tracking, while in this project we chose to use bins which were what we thought the purest form of state tracking that would allow this behavior to be learnt the best, there could be many other forms. For example, we also designed an accounting version of this problem with 4 bank accounts and transactions that flow through them. We would like to further research what would allow the model to learn this behavior the best in a way that generalizes best to all problems. Lastly, we are curious on how this could impact other models, we expect that this is not something unique to Inkling 2 Mini; however, Inkling 2 Mini may have some benefits regarding the compression due to the looped architecture."
+  },
+  {
+   "kind": "heading",
+   "level": 2,
+   "html": "Conclusion:"
+  },
+  {
+   "kind": "paragraph",
+   "html": "We introduce state tracking compression through reinforcement learning on Inkling 2 Mini and find that this behavior results in both substantial token optimization per task and generalizes very well to many common use cases in a wide range of areas. It can be proven that these gains come from training on a reward function weighted on token spend in state tracking datasets. Our empirical findings show generalization onto all tested benchmarks in a suite that includes math, coding, science, instruction, and general tasks with token spend cuts of more than ~20% and up to nearly half depending on the problem."
+  },
+  {
+   "kind": "heading",
+   "level": 2,
+   "html": "How to reproduce:"
+  },
+  {
+   "kind": "paragraph",
+   "html": "Everything runs from our public fork of Halo with Halo 1.3.0 (image <code>public.ecr.aws/whitecircle/halo:hopper-1.3.0</code>) on one H200. Our adapter is public at <a href=\"https://huggingface.co/erichyzhou/inkling-2-mini-state-tracking-lora\">erichyzhou/inkling-2-mini-state-tracking-lora</a>, with the code on the <a href=\"https://github.com/ericzhou12/halo/tree/work/competition/state_tracking\">work branch</a> of the fork, the <a href=\"https://huggingface.co/datasets/erichyzhou/inkling-2-mini-state-tracking-train\">training and validation data</a> and the <a href=\"https://huggingface.co/datasets/erichyzhou/inkling-2-mini-state-tracking-eval\">evaluation data</a>."
+  },
+  {
+   "kind": "list",
+   "numbered": false,
+   "items": [
+    "Train the adapter: <code>bash competition/state_tracking/train.sh OUT</code>. From our clean checkout this took ~27 minutes and gave the submitted weights byte for byte.",
+    "Score a model: <code>python -m competition.state_tracking.evaluate --split dev --model thinkingmachines/Inkling-2-Mini --out OUT --adapter ADAPTER_DIR</code>, and the same without <code>--adapter ADAPTER_DIR</code> for the base model.",
+    "Reproduce the full comparison: <code>python -m competition.state_tracking.reproduce erichyzhou/inkling-2-mini-state-tracking-lora e7d89a9e12010ef07a568a5c73725371b2e62624</code>. We ran it once from a fresh clone with an empty model cache, it took 361 minutes and gave back all 360 replies of the headline test. Adding <code>--smoke</code> runs six questions in ~16 minutes in a time crunch.",
+    "Keep the adapter unmerged, as the command does. In a simulation on samples of the base weights, merging the adapter and storing the result in BF16 rounded ~76% of the changed values back to the base value. We never ran a merged model."
+   ],
+   "ids": null
+  },
+  {
+   "kind": "heading",
+   "level": 2,
+   "html": "References:"
+  },
+  {
+   "kind": "list",
+   "numbered": true,
+   "items": [
+    "Thinking Machines. <em>Inkling 2 Mini</em>. Hugging Face model <code>thinkingmachines/Inkling-2-Mini</code>, revision <code>fcd43a42</code>. <a href=\"https://huggingface.co/thinkingmachines/Inkling-2-Mini\">huggingface.co/thinkingmachines/Inkling-2-Mini</a>",
+    "White Circle. <em>Halo</em>, version 1.3.0. <a href=\"https://github.com/whitecircle/halo\">github.com/whitecircle/halo</a>",
+    "Najoung Kim and Sebastian Schuster. <em>Entity Tracking in Language Models</em>. ACL 2023. <a href=\"https://arxiv.org/abs/2305.02363\">arXiv:2305.02363</a>",
+    "Yi Zhang, Arturs Backurs, Sébastien Bubeck, Ronen Eldan, Suriya Gunasekar and Tal Wagner. <em>Unveiling Transformers with LEGO: a synthetic reasoning task</em>. 2022. <a href=\"https://arxiv.org/abs/2206.04301\">arXiv:2206.04301</a>",
+    "Silei Xu, Wenhao Xie, Lingxiao Zhao and Pengcheng He. <em>Chain of Draft: Thinking Faster by Writing Less</em>. 2025. <a href=\"https://arxiv.org/abs/2502.18600\">arXiv:2502.18600</a>",
+    "Pranjal Aggarwal, Seungone Kim, Jack Lanchantin, Sean Welleck, Jason Weston, Ilia Kulikov and Swarnadeep Saha. <em>OptimalThinkingBench: Evaluating Over and Underthinking in LLMs</em>. 2025. <a href=\"https://arxiv.org/abs/2508.13141\">arXiv:2508.13141</a>",
+    "Bairu Hou, Yang Zhang, Jiabao Ji, Yujian Liu, Kaizhi Qian, Jacob Andreas and Shiyu Chang. <em>ThinkPrune: Pruning Long Chain-of-Thought of LLMs via Reinforcement Learning</em>. 2025. <a href=\"https://arxiv.org/abs/2504.01296\">arXiv:2504.01296</a>",
+    "Daman Arora and Andrea Zanette. <em>Training Language Models to Reason Efficiently</em>. NeurIPS 2025. <a href=\"https://arxiv.org/abs/2502.04463\">arXiv:2502.04463</a>",
+    "Zafir Stojanovski, Oliver Stanley, Joe Sharratt, Richard Jones, Abdulhakeem Adefioye, Jean Kaddour and Andreas Köpf. <em>Reasoning Gym: Reasoning Environments for Reinforcement Learning with Verifiable Rewards</em>. NeurIPS 2025. <a href=\"https://arxiv.org/abs/2505.24760\">arXiv:2505.24760</a>",
+    "Alex Gu, Baptiste Rozière, Hugh Leather, Armando Solar-Lezama, Gabriel Synnaeve and Sida I. Wang. <em>CRUXEval: A Benchmark for Code Reasoning, Understanding and Execution</em>. 2024. <a href=\"https://arxiv.org/abs/2401.03065\">arXiv:2401.03065</a>. Data: <a href=\"https://github.com/facebookresearch/cruxeval\">github.com/facebookresearch/cruxeval</a>",
+    "Dan Hendrycks, Collin Burns, Saurav Kadavath, Akul Arora, Steven Basart, Eric Tang, Dawn Song and Jacob Steinhardt. <em>Measuring Mathematical Problem Solving With the MATH Dataset</em>. NeurIPS 2021. <a href=\"https://arxiv.org/abs/2103.03874\">arXiv:2103.03874</a>. Subset used: <a href=\"https://huggingface.co/datasets/HuggingFaceH4/MATH-500\">HuggingFaceH4/MATH-500</a>",
+    "Karl Cobbe et al. <em>Training Verifiers to Solve Math Word Problems</em>. 2021. <a href=\"https://arxiv.org/abs/2110.14168\">arXiv:2110.14168</a>. Data: <a href=\"https://huggingface.co/datasets/openai/gsm8k\">openai/gsm8k</a>",
+    "Jeffrey Zhou, Tianjian Lu, Swaroop Mishra, Siddhartha Brahma, Sujoy Basu, Yi Luan, Denny Zhou and Le Hou. <em>Instruction-Following Evaluation for Large Language Models</em>. 2023. <a href=\"https://arxiv.org/abs/2311.07911\">arXiv:2311.07911</a>. Code: <a href=\"https://github.com/google-research/google-research/tree/master/instruction_following_eval\">google-research/instruction_following_eval</a>",
+    "Zhihong Shao et al. <em>DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models</em>. 2024. <a href=\"https://arxiv.org/abs/2402.03300\">arXiv:2402.03300</a>. Introduces GRPO.",
+    "Edward J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean Wang, Lu Wang and Weizhu Chen. <em>LoRA: Low-Rank Adaptation of Large Language Models</em>. 2021. <a href=\"https://arxiv.org/abs/2106.09685\">arXiv:2106.09685</a>"
+   ],
+   "ids": [
+    "ref-1",
+    "ref-2",
+    "ref-3",
+    "ref-4",
+    "ref-5",
+    "ref-6",
+    "ref-7",
+    "ref-8",
+    "ref-9",
+    "ref-10",
+    "ref-11",
+    "ref-12",
+    "ref-13",
+    "ref-14",
+    "ref-15"
+   ]
+  }
+ ]
+}

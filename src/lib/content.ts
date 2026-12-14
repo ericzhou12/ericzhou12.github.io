@@ -25,6 +25,8 @@ export const about: string[] = [
 export type Post = {
   id: string;
   title: string;
+  /** Longer title shown when the post is open; lists use `title`. */
+  fullTitle?: string;
   date: string;
   tags: string[];
   /** Plain paragraphs. Omitted for posts written as a component in features/writing. */
@@ -37,6 +39,14 @@ export type Post = {
 
 /** Newest first. */
 export const posts: Post[] = [
+  {
+    id: "the-ink-press",
+    title: "The Ink Press",
+    fullTitle: "The Ink Press: Token optimization through task state compression",
+    date: "Dec 2026",
+    tags: ["research", "post-training", "RL"],
+    minutes: 14,
+  },
   {
     id: "scaling-q3-activations",
     title: "Scaling Q3 Activations Controls CoT Length",
@@ -68,6 +78,20 @@ export type Project = {
 };
 
 export const projects: Project[] = [
+  {
+    id: "ink-press",
+    title: "The Ink Press",
+    year: "2026",
+    description:
+      "Our entry to the White Circle Halo post-training competition. We post-trained Inkling 2 Mini with offline GRPO on simple state-tracking problems, rewarding correct answers that use fewer tokens. The adapter cut tokens by ~41% on state-tracking tests and ~23% on outside math, coding and instruction benchmarks, with accuracy holding.",
+    tags: ["Post-training", "RL", "LoRA"],
+    links: [
+      { label: "Hugging Face Space", href: "https://huggingface.co/spaces/erichyzhou/ink-press" },
+      { label: "Adapter", href: "https://huggingface.co/erichyzhou/inkling-2-mini-state-tracking-lora" },
+      { label: "GitHub", href: "https://github.com/ericzhou12/halo/tree/work/competition/state_tracking" },
+    ],
+    writeup: "the-ink-press",
+  },
   {
     id: "neuron-quadrants",
     title: "Neuron Quadrant Interventions",

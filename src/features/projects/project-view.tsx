@@ -37,7 +37,7 @@ export function ProjectView({ project }: { project: Project }) {
 
       {post ? (
         <section className="mt-10 border-t border-line pt-8">
-          <h2 className="title text-2xl">{post.title}</h2>
+          <h2 className="title text-2xl">{post.fullTitle ?? post.title}</h2>
           <div className="post-body mt-6">
             {Writeup ? <Writeup /> : post.body?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
           </div>
