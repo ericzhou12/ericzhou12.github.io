@@ -28,7 +28,7 @@ export function ScalingQ3() {
     <>
       <h2>TLDR:</h2>
       <ul>
-        <li><strong>Setting Q3 and Q4 activations to their means by quadrant (qmean ablation) has little effect on the accuracy of the model.</strong> Ablating these activations by zeroing and by mean does collapse the model and partial ablation at 25% increases CoT length and decreases accuracy on GSM8K.</li>
+        <li><strong>Setting Q3 and Q4 activations to their means by the respective quadrant (qmean ablation) has little effect on the accuracy of the model.</strong> Ablating these activations by zeroing and by mean (of all activations) does collapse the model and partial ablation at 25% increases CoT length and decreases accuracy on GSM8K.</li>
         <li><strong>Scaling Q3 activations has a causal relationship with CoT length</strong>, increasing the scale factor causes shorter CoT and decreasing scale factor lengthens CoT. Accuracy is stable up to 1.5x scale up with shorter CoT. Q4 activations have a similar but weaker pattern.</li>
         <li><strong>Scaling Q3 activations has a direct relationship with the model's propensity to stop or continue thinking</strong>, the expected value of end-thinking tokens grows with respect to the scale of the Q3 activations. The expected value of continue-thinking tokens shrinks with respect to the scale of Q3 activations.</li>
         <li><strong>Forcing the model to continue thinking does not restore/improve accuracy</strong> in both the intact and Q3 scaled versions of the model.</li>

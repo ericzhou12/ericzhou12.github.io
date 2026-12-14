@@ -45,7 +45,7 @@ export const posts: Post[] = [
     fullTitle: "The Ink Press: Token optimization through task state compression",
     date: "Dec 2026",
     tags: ["research", "post-training", "RL"],
-    minutes: 14,
+    minutes: 19,
   },
   {
     id: "scaling-q3-activations",
