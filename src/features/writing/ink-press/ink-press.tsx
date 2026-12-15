@@ -1,5 +1,6 @@
 import article from "./article.json";
 import { Chart, type Panel } from "./charts";
+import { Hero } from "./hero";
 import { Replay } from "./replay";
 
 type Block =
@@ -69,6 +70,7 @@ function BlockView({ block }: { block: Block }) {
 export function InkPress() {
   return (
     <>
+      <Hero />
       <p className="post-note">
         Written for the White Circle Halo post-training competition. Also published as a{" "}
         <a href="https://huggingface.co/spaces/erichyzhou/ink-press" target="_blank" rel="noopener noreferrer">
