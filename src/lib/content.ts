@@ -48,8 +48,8 @@ export const posts: Post[] = [
     minutes: 19,
   },
   {
-    id: "scaling-q3-activations",
-    title: "Scaling Q3 Activations Controls CoT Length",
+    id: "quadrant-encoding-in-qwen",
+    title: "Quadrant Encoding in Qwen",
     date: "Nov 2026",
     tags: ["research", "interpretability", "CoT"],
     minutes: 15,
@@ -63,6 +63,11 @@ export const posts: Post[] = [
     graphic: "box",
   },
 ];
+
+/** Old post ids that still resolve, mapped to the id they moved to. */
+export const movedPosts: Record<string, string> = {
+  "scaling-q3-activations": "quadrant-encoding-in-qwen",
+};
 
 export type Project = {
   id: string;
@@ -93,8 +98,8 @@ export const projects: Project[] = [
     writeup: "the-ink-press",
   },
   {
-    id: "neuron-quadrants",
-    title: "Neuron Quadrant Interventions",
+    id: "quadrant-encoding-in-qwen",
+    title: "Quadrant Encoding in Qwen",
     year: "2026",
     description:
       "Tests whether Q3 neuron firings control reasoning length in small dense models, following up Goodfire's \"Neurons as an Interpretable Basis\". On Qwen3-1.7B, scaling the Q3 leaks moves thinking length from about 2.1x to 0.4x of normal. Work in progress; results are preliminary.",
@@ -102,7 +107,7 @@ export const projects: Project[] = [
     links: [
       { label: "GitHub", href: "https://github.com/ericzhou12/neuron-quadrant-interventions" },
     ],
-    writeup: "scaling-q3-activations",
+    writeup: "quadrant-encoding-in-qwen",
   },
   {
     id: "autopilot",

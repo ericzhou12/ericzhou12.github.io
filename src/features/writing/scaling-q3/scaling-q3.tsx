@@ -27,12 +27,8 @@ export function ScalingQ3() {
   return (
     <>
       <h2>TLDR:</h2>
-      <ul>
-        <li><strong>Setting Q3 and Q4 activations to their means by the respective quadrant (qmean ablation) has little effect on the accuracy of the model.</strong> Ablating these activations by zeroing and by mean (of all activations) does collapse the model and partial ablation at 25% increases CoT length and decreases accuracy on GSM8K.</li>
-        <li><strong>Scaling Q3 activations has a causal relationship with CoT length</strong>, increasing the scale factor causes shorter CoT and decreasing scale factor lengthens CoT. Accuracy is stable up to 1.5x scale up with shorter CoT. Q4 activations have a similar but weaker pattern.</li>
-        <li><strong>Scaling Q3 activations has a direct relationship with the model's propensity to stop or continue thinking</strong>, the expected value of end-thinking tokens grows with respect to the scale of the Q3 activations. The expected value of continue-thinking tokens shrinks with respect to the scale of Q3 activations.</li>
-        <li><strong>Forcing the model to continue thinking does not restore/improve accuracy</strong> in both the intact and Q3 scaled versions of the model.</li>
-      </ul>
+      <p>Can models encode information over irrelevant activations? In this case, modifying a broad category of activations (in this case Q3 activations, or negative gated-closed activations) can causally change reasoning length irrespective of the neurons themselves. This shows that there's some bias that is encoded over this category of activations that acts as a sort of hyperparameter for reasoning length which is independent of what is encoded within the neurons that are being activated.</p>
+      <p>Setting all activations to the mean of their respective quadrants in these gate-closed activations shows little effect on the accuracy of the model; whereas ablating by mean and by zero breaks the model. Scaling these activations up or down also scales CoT length up or down and even maintains accuracy up to certain scales, however forcing the model to continue reasoning does not restore accuracy which holds in both the intact and scaled models.</p>
 
       <h2>Intro &amp; Background</h2>
       <p>Most open-weight LLMs today use SwiGLU, which can activate positively or negatively and are categorized in four ways depending on the up-projection and gate activations: Q1 (up-proj +, gate +), Q2 (up-proj -, gate +), Q3 (up-proj -, gate -), and Q4 (up-proj +, gate -). For more background read the <a href="https://www.goodfire.com/research/neurons-as-an-interpretable-basis" {...external}>Goodfire post</a>!</p>

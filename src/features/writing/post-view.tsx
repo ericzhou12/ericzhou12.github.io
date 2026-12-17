@@ -9,7 +9,7 @@ import type { Post } from "@/lib/content";
 // Posts with figures, tables, links or asides are written as components instead of plain paragraphs.
 export const richBodies: Record<string, () => React.ReactNode> = {
   "the-ink-press": InkPress,
-  "scaling-q3-activations": ScalingQ3,
+  "quadrant-encoding-in-qwen": ScalingQ3,
   "the-box-with-no-walls": BoxEssay,
 };
 
