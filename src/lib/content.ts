@@ -41,8 +41,7 @@ export type Post = {
 export const posts: Post[] = [
   {
     id: "the-ink-press",
-    title: "The Ink Press",
-    fullTitle: "The Ink Press: Token optimization through task state compression",
+    title: "The Ink Press: Token optimization through task state compression",
     date: "Dec 2026",
     tags: ["research", "post-training", "RL"],
     minutes: 19,

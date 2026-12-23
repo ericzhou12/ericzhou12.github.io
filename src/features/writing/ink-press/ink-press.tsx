@@ -72,7 +72,7 @@ export function InkPress() {
     <>
       <Hero />
       <p className="post-note">
-        Written for the White Circle Halo post-training competition. Also published as a{" "}
+        Also published as a{" "}
         <a href="https://huggingface.co/spaces/erichyzhou/ink-press" target="_blank" rel="noopener noreferrer">
           Hugging Face Space
         </a>

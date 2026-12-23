@@ -2,10 +2,6 @@
  "title": "The Ink Press: Token optimization through task state compression",
  "blocks": [
   {
-   "kind": "paragraph",
-   "html": "Team lead: <a href=\"https://github.com/ericzhou12\">@ericzhou12</a>. Team: <a href=\"https://github.com/ericzhou12\">@ericzhou12</a> and <a href=\"https://github.com/rexziywbang\">@rexziywbang</a>. Track: ft-inkling"
-  },
-  {
    "kind": "heading",
    "level": 2,
    "html": "Introduction:"
