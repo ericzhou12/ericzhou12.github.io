@@ -92,7 +92,7 @@ export const projects: Project[] = [
     links: [
       { label: "Hugging Face Space", href: "https://huggingface.co/spaces/erichyzhou/ink-press" },
       { label: "Adapter", href: "https://huggingface.co/erichyzhou/inkling-2-mini-state-tracking-lora" },
-      { label: "GitHub", href: "https://github.com/ericzhou12/halo/tree/work/competition/state_tracking" },
+      { label: "GitHub", href: "https://github.com/ericzhou12/ink-press" },
     ],
     writeup: "the-ink-press",
   },
