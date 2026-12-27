@@ -10,6 +10,8 @@ src/features/ocean/ocean.tsx — ascii ocean background (waves, swimming fish + 
 src/lib/ — content.ts (all site copy, single source of truth), boot-script.ts (inline pre-paint script: theme + fish clock)
 src/app/ — routes only; each page wraps its feature in Underwater (fish + seafloor) or Surface (top-down ripples, projects only); globals.css (all css; theme = data-theme on html, defaulting to the system setting)
 
+link previews: each post's card (og/twitter tags) is built in app/writing/[id]/page.tsx from its `summary` in content.ts and public/og/<id>.png, a screenshot of the top of the post made by scripts/og-images.mjs; rerun it after changing a post's title or opening, and for every new post.
+
 plain hrefs to files in /public need the NEXT_PUBLIC_BASE_PATH prefix (see home.tsx).
 
 minimize comments, comment lines only on logically complex or complicated changes.

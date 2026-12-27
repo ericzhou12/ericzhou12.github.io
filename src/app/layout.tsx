@@ -28,11 +28,11 @@ export const metadata: Metadata = {
   description: summary,
   authors: [{ name: profile.name, url: profile.site }],
   creator: profile.name,
-  alternates: { canonical: profile.site },
+  alternates: { canonical: "./" },
   openGraph: {
     type: "profile",
     title: profile.name,
-    url: profile.site,
+    url: "./",
     siteName: profile.name,
     description: summary,
   },

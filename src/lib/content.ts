@@ -28,6 +28,8 @@ export type Post = {
   /** Longer title shown when the post is open; lists use `title`. */
   fullTitle?: string;
   date: string;
+  /** One or two sentences shown under the title in link previews. */
+  summary: string;
   tags: string[];
   /** Plain paragraphs. Omitted for posts written as a component in features/writing. */
   body?: string[];
@@ -43,6 +45,8 @@ export const posts: Post[] = [
     id: "the-ink-press",
     title: "The Ink Press: Token optimization through task state compression",
     date: "Dec 2026",
+    summary:
+      "We post-trained Inkling 2 Mini with offline GRPO on simple state-tracking problems, rewarding correct answers that use fewer tokens. Token spend fell ~41% on state-tracking tests and ~23% on other benchmarks.",
     tags: ["research", "post-training", "RL"],
     minutes: 19,
   },
@@ -50,6 +54,8 @@ export const posts: Post[] = [
     id: "quadrant-encoding-in-qwen",
     title: "Quadrant Encoding in Qwen",
     date: "Nov 2026",
+    summary:
+      "Can models encode information over irrelevant activations? Modifying a broad category of activations (Q3, or negative gate-closed activations) can causally change reasoning length irrespective of the neurons themselves.",
     tags: ["research", "interpretability", "CoT"],
     minutes: 15,
   },
@@ -58,6 +64,8 @@ export const posts: Post[] = [
     minutes: 3,
     title: "The Box with (no) Walls",
     date: "Sep 2026",
+    summary:
+      "You are trapped in a box. The walls are right there and as you walk up to face the wall, you look up to see its daunting figure loom over you. But have you ever tried to walk through it?",
     tags: ["personal", "ambition", "self-doubt"],
     graphic: "box",
   },
