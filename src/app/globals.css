@@ -278,6 +278,19 @@
   overflow: hidden;
 }
 
+.boat-deck {
+  opacity: 0.5;
+}
+
+.bubble {
+  font-size: 0.7em;
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
 .group:hover .boat,
 .group:focus-visible .boat {
   color: var(--fg);
@@ -320,34 +333,6 @@
   animation:
     boat-bob 0.7s ease-out,
     boat-drift 6s ease-in-out 0.7s infinite alternate;
-}
-
-@keyframes ripple {
-  from {
-    opacity: 0.7;
-    transform: scale(0.6);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.7);
-  }
-}
-
-.ripple,
-.ripple::after {
-  position: absolute;
-  inset: -40% -8%;
-  border: 1px solid var(--sea);
-  border-radius: 50%;
-  opacity: 0;
-  pointer-events: none;
-  animation: ripple 0.9s ease-out;
-}
-
-.ripple::after {
-  content: "";
-  inset: 0;
-  animation-delay: 0.18s;
 }
 
 .post-body > * + * {
@@ -837,9 +822,7 @@
   .glow,
   .box-figure-walking .box-limb,
   .boat-drift,
-  .boat-bob,
-  .ripple,
-  .ripple::after {
+  .boat-bob {
     animation: none;
   }
 }

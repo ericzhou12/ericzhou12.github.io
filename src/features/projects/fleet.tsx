@@ -5,14 +5,17 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Project } from "@/lib/content";
 
-// Top-down hull: bow on the left, flat stern on the right.
-// Each row is [bow, stern]; the hull between them stretches to the title's width.
+// Top-down boat: bow on the left, cabin and outboard at the stern on the right.
+// Each row is [bow, fill, cabin, stern]; the fill repeats to stretch the hull to the title's width.
 const BOAT = [
-  [" .:", ":. "],
-  ["<##", "##]"],
-  [" ':", ":' "],
+  ["   .:#", "#", "", "######:.  "],
+  [" .:#' ", "=", " [##] ", "'#. "],
+  ["<##   ", "=", " [##] ", " #]="],
+  [" ':#. ", "=", " [##] ", ".#' "],
+  ["   ':#", "#", "", "######:'  "],
 ];
-const HULL = "#".repeat(200);
+
+const PAINT = ["#b4534a", "#3f7f86", "#c0913a", "#5b74a6", "#6d8a55"];
 
 export function Fleet({ projects }: { projects: Project[] }) {
   const router = useRouter();
@@ -32,38 +35,46 @@ export function Fleet({ projects }: { projects: Project[] }) {
             <Link
               href={href}
               onClick={(event) => {
-                // Plain clicks let the bob and ripple play before navigating; modified clicks open as usual.
+                // Plain clicks let the bob and splash play before navigating; modified clicks open as usual.
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
                 event.preventDefault();
+                const hull = event.currentTarget.querySelector(".boat")?.getBoundingClientRect();
+                if (hull) {
+                  const detail = { x: hull.left + hull.width / 2, y: hull.top + hull.height / 2 };
+                  window.dispatchEvent(new CustomEvent("splash", { detail }));
+                }
                 setLaunched(project.id);
-                setTimeout(() => router.push(href), 450);
+                setTimeout(() => router.push(href), 650);
               }}
               className="group block text-left no-underline"
             >
-              <span className="relative block">
-                {active ? <span aria-hidden className="ripple" /> : null}
-                <span
-                  key={active ? 1 : 0}
-                  aria-hidden
-                  className={`boat block min-w-[15ch] whitespace-pre ${active ? "boat-bob" : "boat-drift"}`}
-                  style={
-                    active
-                      ? undefined
-                      : { animationDelay: `${-i * 1.7}s`, animationDuration: `${5 + (i % 3)}s` }
-                  }
-                >
-                  {BOAT.map(([bow, stern]) => (
-                    <span key={bow} className="flex">
-                      <span>{bow}</span>
-                      <span className="boat-hull">{HULL}</span>
-                      <span>{stern}</span>
-                    </span>
-                  ))}
-                </span>
+              <span
+                key={active ? 1 : 0}
+                aria-hidden
+                data-dry
+                className={`boat block min-w-[22ch] whitespace-pre ${active ? "boat-bob" : "boat-drift"}`}
+                style={
+                  active
+                    ? undefined
+                    : { animationDelay: `${-i * 1.7}s`, animationDuration: `${5 + (i % 3)}s` }
+                }
+              >
+                {BOAT.map(([bow, fill, cabin, stern]) => (
+                  <span key={bow} className="flex">
+                    <span>{bow}</span>
+                    <span className={`boat-hull ${cabin ? "boat-deck" : ""}`}>{fill.repeat(200)}</span>
+                    <span style={{ color: PAINT[i % PAINT.length] }}>{cabin}</span>
+                    <span>{stern}</span>
+                  </span>
+                ))}
               </span>
-              <span className="mt-3 block font-medium">{project.title}</span>
+              <span data-dry className="mt-3 block w-fit font-medium">
+                {project.title}
+              </span>
             </Link>
-            <p className="mt-1 font-mono text-xs text-muted">{project.tags.join(" · ")}</p>
+            <p data-dry className="mt-1 w-fit font-mono text-xs text-muted">
+              {project.tags.join(" · ")}
+            </p>
           </li>
         );
       })}

@@ -7,18 +7,17 @@ export const profile = {
   site: "https://ericzhou12.github.io",
   github: "https://github.com/ericzhou12",
   linkedin: "https://www.linkedin.com/in/erichyzhou/",
-  resume: "/eric-zhou-resume.pdf",
+  cv: "/eric-zhou-cv.pdf",
 };
 
 export const navigation = [
   { href: "/", label: "Home" },
-  { href: "/about", label: "About Me" },
   { href: "/writing", label: "Writing" },
   { href: "/projects", label: "Projects" },
 ];
 
 export const about: string[] = [
-  "I study computer science and math at Northwestern. I'm interested in solving hard problems, namely making AI safe. I've done work in distributed systems and machine learning.",
+  "I study computer science and math at Northwestern. I'm interested in solving hard problems, currently on mechanistic interpretability, AI control, post-training, and safety as a whole. I've previously done work in distributed systems and machine learning.",
   "Feel free to reach out at my email! I'm always open to feedback and new ideas. ",
 ];
 
