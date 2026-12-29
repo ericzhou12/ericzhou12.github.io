@@ -41,6 +41,15 @@ export type Post = {
 /** Newest first. */
 export const posts: Post[] = [
   {
+    id: "intelligence-authoritarianism",
+    title: "Intelligence Authoritarianism",
+    date: "Dec 2026",
+    summary:
+      "Frontier labs are closing intelligence off from the world in the name of safety. Thinking through how a monopoly on intelligence could be prevented, and why externally solved alignment looks like the only way out.",
+    tags: ["opinion", "AI", "alignment"],
+    minutes: 4,
+  },
+  {
     id: "the-ink-press",
     title: "The Ink Press: Token optimization through task state compression",
     date: "Dec 2026",
@@ -65,7 +74,7 @@ export const posts: Post[] = [
     date: "Sep 2026",
     summary:
       "You are trapped in a box. The walls are right there and as you walk up to face the wall, you look up to see its daunting figure loom over you. But have you ever tried to walk through it?",
-    tags: ["personal", "ambition", "self-doubt"],
+    tags: ["opinion", "ambition", "self-doubt"],
     graphic: "box",
   },
 ];

@@ -4,7 +4,7 @@ import { projects } from "@/lib/content";
 
 export function Projects() {
   return (
-    <Page wide>
+    <Page width="wide">
       <Fleet projects={projects} />
     </Page>
   );

@@ -2,12 +2,14 @@ import Link from "next/link";
 import { BoxEssay } from "@/features/writing/box-essay";
 import { BoxFigure } from "@/features/writing/box-figure";
 import { readTime } from "@/features/writing/read-time";
+import { IntelligenceAuthoritarianism } from "@/features/writing/intelligence-authoritarianism";
 import { InkPress } from "@/features/writing/ink-press/ink-press";
 import { ScalingQ3 } from "@/features/writing/scaling-q3/scaling-q3";
 import type { Post } from "@/lib/content";
 
 // Posts with figures, tables, links or asides are written as components instead of plain paragraphs.
 export const richBodies: Record<string, () => React.ReactNode> = {
+  "intelligence-authoritarianism": IntelligenceAuthoritarianism,
   "the-ink-press": InkPress,
   "quadrant-encoding-in-qwen": ScalingQ3,
   "the-box-with-no-walls": BoxEssay,
